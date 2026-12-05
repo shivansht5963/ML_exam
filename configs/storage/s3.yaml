@@ -1,0 +1,6 @@
+backend: s3
+hf_repo_id: null
+hf_repo_type: model
+s3_bucket: ${S3_BUCKET:}
+s3_prefix: exam-ml
+s3_endpoint_url: ${S3_ENDPOINT_URL:}

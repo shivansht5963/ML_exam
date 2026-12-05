@@ -1,0 +1,29 @@
+version: "3"
+
+tasks:
+  lint:
+    desc: Run Ruff lint checks
+    cmds:
+      - python -m ruff check src tests scripts
+
+  format:
+    desc: Format codebase with Ruff
+    cmds:
+      - python -m ruff format src tests scripts
+
+  test:
+    desc: Run deterministic CPU unit test suite
+    cmds:
+      - python -m pytest -q
+
+  doctor:
+    desc: Verify runtime environment, GPU/VRAM, and paths
+    cmds:
+      - python scripts/doctor.py --runtime local
+
+  smoke:
+    desc: Run full local verification suite (lint + test + doctor)
+    cmds:
+      - task: lint
+      - task: test
+      - task: doctor

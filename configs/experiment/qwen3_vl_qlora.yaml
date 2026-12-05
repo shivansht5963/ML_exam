@@ -1,0 +1,8 @@
+# Primary 4-bit QLoRA fine-tuning experiment for full-page diplomatic OCR
+model: qwen3_vl_4b
+train: qlora_t4
+preprocess: exam_page_v1
+eval: inspection_bundle
+overrides:
+  project.seed: 42
+  train.epochs: 3

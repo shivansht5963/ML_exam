@@ -1,0 +1,12 @@
+project:
+  name: exam-ml
+  seed: 42
+  log_level: INFO
+
+defaults:
+  runtime: local
+  storage: local
+  preprocess: exam_page_v1
+  model: qwen3_vl_4b
+  train: qlora_t4
+  eval: inspection_bundle

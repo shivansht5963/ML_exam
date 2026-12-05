@@ -1,0 +1,5 @@
+bundle_dir_name: eval_runs
+copy_images: true
+include_side_by_side: true
+auto_approve_threshold: 0.88
+escalate_threshold: 0.65

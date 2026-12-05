@@ -1,0 +1,9 @@
+name: colab
+work_dir: /content/exam_ml
+data_dir: /content/data
+artifact_dir: /content/drive/MyDrive/exam_ml_artifacts
+cache_dir: /content/.cache/exam_ml
+device: cuda
+precision: fp16
+num_workers: 2
+secret_backend: colab

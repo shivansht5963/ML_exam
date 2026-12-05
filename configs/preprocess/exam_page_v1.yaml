@@ -1,0 +1,6 @@
+min_edge_px: 300
+max_edge_px: 1000
+enable_perspective_warp: true
+enable_shadow_normalization: true
+enable_ruled_line_suppression: true
+header_mask_ratio: 0.12

@@ -1,0 +1,10 @@
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+learning_rate: 0.0002
+epochs: 3
+batch_size: 1
+grad_accum_steps: 8
+train_on_responses_only: true
+resume_from: auto
+save_every_epochs: 1

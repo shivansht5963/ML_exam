@@ -1,0 +1,9 @@
+name: cloud
+work_dir: /workspace/exam_ml
+data_dir: /workspace/data
+artifact_dir: /workspace/artifacts
+cache_dir: /workspace/.cache/exam_ml
+device: cuda
+precision: bf16
+num_workers: 4
+secret_backend: env

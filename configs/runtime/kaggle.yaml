@@ -1,0 +1,9 @@
+name: kaggle
+work_dir: /kaggle/working/exam_ml
+data_dir: /kaggle/input
+artifact_dir: /kaggle/working/artifacts
+cache_dir: /kaggle/working/.cache/exam_ml
+device: cuda
+precision: fp16
+num_workers: 2
+secret_backend: kaggle

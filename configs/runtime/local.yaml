@@ -1,0 +1,9 @@
+name: local
+work_dir: .
+data_dir: data
+artifact_dir: artifacts
+cache_dir: .cache/exam_ml
+device: auto
+precision: fp32
+num_workers: 2
+secret_backend: env
