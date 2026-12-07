@@ -51,9 +51,17 @@ def compute_transcription_metrics(reference: str, hypothesis: str) -> dict[str, 
     """Return CER, WER, and strikethrough span counts for one prediction pair."""
     ref_dels = extract_deleted_spans(reference)
     hyp_dels = extract_deleted_spans(hypothesis)
+    ref_words = reference.split()
+    word_edits = _levenshtein(ref_words, hypothesis.split())
+    char_edits = _levenshtein(reference, hypothesis)
     return {
-        "cer": round(character_error_rate(reference, hypothesis), 6),
-        "wer": round(word_error_rate(reference, hypothesis), 6),
+        "char_edits": char_edits,
+        "word_edits": word_edits,
+        "reference_chars": len(reference),
+        "reference_words": len(ref_words),
+        "cer": round(char_edits / len(reference), 6) if reference else float(bool(char_edits)),
+        "wer": round(word_edits / len(ref_words), 6) if ref_words else float(bool(word_edits)),
+        "page_exact_match_accuracy": int(reference == hypothesis),
         "ref_del_count": len(ref_dels),
         "hyp_del_count": len(hyp_dels),
     }

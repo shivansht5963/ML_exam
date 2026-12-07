@@ -1,5 +1,6 @@
 """Single-page Qwen inference for the unquantized baseline."""
 
+from functools import cached_property
 from pathlib import Path
 from time import perf_counter
 
@@ -15,15 +16,12 @@ class VLMReader:
         self.config = config
         self.device = device
 
-    def predict_page(self, image_path: Path, *, prompt: str | None = None) -> PageTranscription:
+    @cached_property
+    def _components(self):
         cfg = self.config
         if cfg.family != "qwen3_vl" or cfg.quantization != "none" or cfg.temperature != 0:
             raise ValueError("Select the qwen3_vl_4b_baseline profile for greedy FP16 inference.")
-        with Image.open(image_path) as source:
-            page = ImageOps.exif_transpose(source).convert("RGB")
-
         import torch
-        import transformers
         from transformers import AutoProcessor, Qwen3VLForConditionalGeneration
 
         if self.device not in {"auto", "cuda"} or not torch.cuda.is_available():
@@ -32,6 +30,24 @@ class VLMReader:
             )
 
         processor = AutoProcessor.from_pretrained(cfg.hf_model_id, revision=cfg.revision)
+        model = Qwen3VLForConditionalGeneration.from_pretrained(
+            cfg.hf_model_id,
+            revision=cfg.revision,
+            dtype=torch.float16,
+            device_map={"": "cuda:0"},
+            attn_implementation="sdpa",
+        ).eval()
+        return processor, model
+
+    def predict_page(self, image_path: Path, *, prompt: str | None = None) -> PageTranscription:
+        import torch
+        import transformers
+
+        cfg = self.config
+        with Image.open(image_path) as source:
+            page = ImageOps.exif_transpose(source).convert("RGB")
+
+        processor, model = self._components
         instruction = prompt or cfg.diplomatic_prompt
         messages = [
             {
@@ -51,13 +67,6 @@ class VLMReader:
             return_tensors="pt",
             size={"shortest_edge": 65_536, "longest_edge": cfg.max_image_pixels},
         ).to("cuda:0")
-        model = Qwen3VLForConditionalGeneration.from_pretrained(
-            cfg.hf_model_id,
-            revision=cfg.revision,
-            dtype=torch.float16,
-            device_map={"": "cuda:0"},
-            attn_implementation="sdpa",
-        ).eval()
         start = perf_counter()
         with torch.inference_mode():
             generated = model.generate(**inputs, do_sample=False, max_new_tokens=cfg.max_new_tokens)

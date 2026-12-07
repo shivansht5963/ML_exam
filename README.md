@@ -38,12 +38,25 @@ python -m exam_ml.cli.main config --runtime kaggle --experiment qwen3_vl_qlora
 
 ## Run the Qwen baseline on Kaggle
 
-1. Import `notebooks/01_kaggle_launcher.ipynb` from the GitHub branch `qwen-kaggle-baseline` once and save your Kaggle notebook. If upgrading an older copy, keep your image path and reference, import the updated launcher into the same notebook, then restore those values.
-2. Enable a GPU and Internet in the notebook settings. Attach a handwritten page using **Add Input** and copy its path into `image_path`.
-3. Optionally paste a human transcript into `reference` before looking at the prediction. Run the cells in order. The final cell displays the image beside Qwen's text.
-4. Save the notebook version to retain the JSON report shown in the output. Each run records the prediction, available scores, image hash, prompt, model revision, repository commit and inference settings.
+Open the saved Kaggle notebook with Internet and a GPU enabled. The current launcher uses one code cell that fetches the branch, sets up the environment and runs inference. Its default dataset mode fetches three consecutive labeled test pages from the [GNHK page-level dataset](https://huggingface.co/datasets/radhakrishnadeshpande/gnhk-pagelevel). Set `PAGES` and the zero-based `OFFSET` at the top of the cell. For one custom page, select `MODE = "single"` and set `IMAGE_PATH` and optional `REFERENCE`.
 
-For later runs, open the same saved notebook and use **Run All**. Its first code cell checks out the latest commit on `qwen-kaggle-baseline`, prints that commit, and loads the setup and run functions from that checkout. Your input settings live in the notebook. Within a running session you can change images and rerun just the input and transcription cells to use the same code version.
+For an existing notebook with older cells, replace the old workflow with this single cell. It also works after a kernel restart.
+
+```bash
+%%bash
+set -eu
+repo=/kaggle/working/ML_exam
+branch=qwen-kaggle-baseline
+if [ ! -d "$repo/.git" ]; then
+    git clone --depth 1 --branch "$branch" https://github.com/shivansht5963/ML_exam.git "$repo"
+fi
+cd "$repo"
+git fetch --depth 1 origin "$branch"
+git switch --detach FETCH_HEAD
+python scripts/kaggle_baseline.py --pages 3 --offset 0
+```
+
+Each dataset run writes the page images, `predictions.jsonl` (original reference, prediction, row identity, model metadata and scores for each page) and `summary.json` under a new `/kaggle/working/qwen-gnhk-*` directory. Qwen loads once per batch. Overall CER and WER divide total edits by total reference characters and words, respectively. Exact page accuracy is the fraction of pages that match. A failed run retains completed rows and does not publish a completed summary.
 
 The baseline uses pretrained Qwen3-VL-4B-Instruct with FP16 weights, greedy decoding, a 1.5-megapixel processor budget and up to 2,048 output tokens. It transcribes handwritten answers and answer numbers. Match the prompt's conventions for deletions and insertions when writing your reference.
 

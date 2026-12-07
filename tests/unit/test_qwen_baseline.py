@@ -12,11 +12,8 @@ from typer.testing import CliRunner
 from exam_ml.cli.main import app
 
 
-@pytest.mark.parametrize(
-    ("reference", "expected"),
-    [(None, None), ("the cat\n", (1, 0, 0)), ("the bat", (0, 1 / 7, 1 / 2))],
-)
-def test_kaggle_infer_and_score(tmp_path, monkeypatch, reference, expected):
+@pytest.fixture
+def gpu_boundary(monkeypatch):
     # Simulate the GPU boundary while exercising the real CLI, prompt, decode and scoring.
     torch = SimpleNamespace(
         cuda=SimpleNamespace(is_available=lambda: True, get_device_name=lambda _: "test GPU"),
@@ -41,6 +38,15 @@ def test_kaggle_infer_and_score(tmp_path, monkeypatch, reference, expected):
     monkeypatch.setitem(sys.modules, "torch", torch)
     monkeypatch.setitem(sys.modules, "transformers", transformers)
 
+    return processor, transformers
+
+
+@pytest.mark.parametrize(
+    ("reference", "expected"),
+    [(None, None), ("the cat\n", (1, 0, 0)), ("the bat", (0, 1 / 7, 1 / 2))],
+)
+def test_kaggle_infer_and_score(tmp_path, gpu_boundary, reference, expected):
+    processor, _ = gpu_boundary
     page = tmp_path / "page.png"
     Image.new("L", (48, 64)).save(page)
     args = ["infer", str(page), "--runtime", "kaggle"]
@@ -73,3 +79,39 @@ def test_kaggle_infer_and_score(tmp_path, monkeypatch, reference, expected):
         assert (scores["page_exact_match_accuracy"], scores["cer"], scores["wer"]) == pytest.approx(
             expected, abs=1e-6
         )
+
+
+def test_batch_pairs_each_reference_and_loads_model_once(tmp_path, gpu_boundary, monkeypatch):
+    from exam_ml.cli import gnhk
+    from exam_ml.data.gnhk import LabeledPage
+
+    def test_pages(directory, offset, count):
+        assert (offset, count) == (4, 2)
+        directory.mkdir()
+        for i, text in enumerate(("the cat", "a"), start=offset):
+            path = directory / f"{i}.jpg"
+            Image.new("RGB", (40 + i, 64)).save(path)
+            yield LabeledPage(i, path.name, path, text, "test-revision")
+
+    monkeypatch.setattr(gnhk, "load_test_pages", test_pages)
+    processor, transformers = gpu_boundary
+    processor.decode.side_effect = ["the cat", "b"]
+    gnhk.run(pages=2, offset=4, output_dir=tmp_path)
+    (folder,) = tmp_path.iterdir()
+    records = [json.loads(line) for line in (folder / "predictions.jsonl").read_text().splitlines()]
+    assert [(r["row_index"], r["reference_text"], r["predicted_text"]) for r in records] == [
+        (4, "the cat", "the cat"),
+        (5, "a", "b"),
+    ]
+    summary = json.loads((folder / "summary.json").read_text())
+    assert summary["cer"] == 1 / 8
+    assert summary["wer"] == 1 / 3
+    assert summary["page_exact_match_accuracy"] == 0.5
+    transformers.Qwen3VLForConditionalGeneration.from_pretrained.assert_called_once()
+    transformers.AutoProcessor.from_pretrained.assert_called_once()
+    assert [call.kwargs["images"][0].width for call in processor.call_args_list] == [44, 45]
+    for call in processor.apply_chat_template.call_args_list:
+        assert call.args[0][0]["content"] == [
+            {"type": "image"},
+            {"type": "text", "text": records[0]["metadata"]["prompt"]},
+        ]

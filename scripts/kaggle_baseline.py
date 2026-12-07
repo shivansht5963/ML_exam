@@ -110,3 +110,12 @@ def run_page(model_python: str, image_path: Path, reference: str = "") -> Path:
         print(f"Exact page accuracy: {metrics['page_exact_match_accuracy']:.0%}")
         print(f"Character error rate: {metrics['cer']:.2%}   Word error rate: {metrics['wer']:.2%}")
     return report
+
+
+if __name__ == "__main__":
+    # A complete dataset run can start in a fresh notebook with no Python cell state.
+    subprocess.run(
+        [prepare_environment(), "-I", "-m", "exam_ml.cli.gnhk", *sys.argv[1:]],
+        cwd=repo,
+        check=True,
+    )

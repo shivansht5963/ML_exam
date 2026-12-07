@@ -140,7 +140,6 @@ def infer_cmd(
     if reference is not None:
         prediction = result.predicted_text.replace("\r\n", "\n").replace("\r", "\n").strip()
         report["metrics"] = compute_transcription_metrics(reference, prediction)
-        report["metrics"]["page_exact_match_accuracy"] = int(reference == prediction)
     typer.echo(json.dumps(report, indent=2))
 
 
