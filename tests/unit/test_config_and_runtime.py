@@ -78,6 +78,13 @@ def test_runtime_context_and_local_artifact_store_roundtrip(tmp_path: Path) -> N
     assert (restored_dir / "adapter.json").read_text(encoding="utf-8") == '{"r": 16}'
 
 
+def test_local_artifact_store_is_lazy_on_init(tmp_path: Path) -> None:
+    lazy_root = tmp_path / "never_created" / "store"
+    store = LocalArtifactStore(lazy_root)
+    assert store.root_dir == lazy_root.resolve()
+    assert not lazy_root.exists()
+
+
 def test_local_artifact_store_rejects_traversal(tmp_path: Path) -> None:
     store = LocalArtifactStore(tmp_path / "store")
     src_dir = tmp_path / "src"

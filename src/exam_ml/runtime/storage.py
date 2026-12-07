@@ -35,7 +35,6 @@ class LocalArtifactStore:
 
     def __init__(self, root_dir: Path) -> None:
         self.root_dir = root_dir.resolve()
-        self.root_dir.mkdir(parents=True, exist_ok=True)
 
     def push_directory(self, local_dir: Path, remote_key: str) -> str:
         src = local_dir.resolve()

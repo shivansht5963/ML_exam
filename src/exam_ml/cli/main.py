@@ -11,10 +11,11 @@ import typer
 from rich.console import Console
 
 from exam_ml.cli.common import bootstrap_runtime
+from exam_ml.config.loader import load_config
 from exam_ml.config.schemas import ExamMLConfig
 from exam_ml.models.vlm_reader import VLMReader
 from exam_ml.preprocess.pipeline import PreprocessPipeline
-from exam_ml.runtime.context import RuntimeContext
+from exam_ml.runtime.context import RuntimeContext, detect_runtime_name
 from exam_ml.training.trainer import run_training
 
 app = typer.Typer(no_args_is_help=True, help="Compute-agnostic handwritten exam ML CLI.")
@@ -40,15 +41,15 @@ def resolve_runtime_and_config(
     experiment: str | None = None,
     overrides: list[str] | None = None,
 ) -> tuple[ExamMLConfig, RuntimeContext]:
-    """Load validated config and construct RuntimeContext for the chosen runner."""
-    cfg, ctx, _ = bootstrap_runtime(
-        runtime=runtime,
+    """Load validated config and construct RuntimeContext without side-effect storage init."""
+    cfg = load_config(
+        runtime=runtime or detect_runtime_name(),
         storage=storage,
         model=model,
         experiment=experiment,
         overrides=overrides,
     )
-    return cfg, ctx
+    return cfg, RuntimeContext(cfg)
 
 
 def run_doctor_checks(runtime: str | None = None) -> dict[str, object]:
@@ -69,7 +70,7 @@ def run_doctor_checks(runtime: str | None = None) -> dict[str, object]:
 def doctor_cmd(runtime: RuntimeOpt = None) -> None:
     """Verify runtime paths, GPU/CUDA availability, and installed packages."""
     report = run_doctor_checks(runtime=runtime)
-    console.print_json(json.dumps(report, indent=2))
+    typer.echo(json.dumps(report, indent=2))
 
 
 @app.command("config")
@@ -86,7 +87,7 @@ def config_cmd(
         experiment=experiment,
         overrides=override,
     )
-    console.print_json(cfg.model_dump_json(indent=2))
+    typer.echo(cfg.model_dump_json(indent=2))
 
 
 @app.command("preprocess")
@@ -125,7 +126,7 @@ def infer_cmd(
     except NotImplementedError as exc:
         console.print(f"[yellow]{exc}[/yellow]")
         raise typer.Exit(code=2) from exc
-    console.print_json(result.model_dump_json(indent=2))
+    typer.echo(result.model_dump_json(indent=2))
 
 
 @app.command("train")
@@ -165,7 +166,7 @@ def eval_cmd(
     ctx.ensure_dirs()
     eval_root = ctx.eval_runs_dir()
     eval_root.mkdir(parents=True, exist_ok=True)
-    console.print_json(
+    typer.echo(
         json.dumps(
             {
                 "status": "ready",
