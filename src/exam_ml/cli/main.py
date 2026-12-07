@@ -13,6 +13,7 @@ from rich.console import Console
 from exam_ml.cli.common import bootstrap_runtime
 from exam_ml.config.loader import load_config
 from exam_ml.config.schemas import ExamMLConfig
+from exam_ml.evaluation.metrics import compute_transcription_metrics
 from exam_ml.models.vlm_reader import VLMReader
 from exam_ml.preprocess.pipeline import PreprocessPipeline
 from exam_ml.runtime.context import RuntimeContext, detect_runtime_name
@@ -111,22 +112,36 @@ def preprocess_cmd(
 
 @app.command("infer")
 def infer_cmd(
-    image_path: Annotated[Path, typer.Argument(help="Preprocessed exam page image path")],
+    image_path: Annotated[Path, typer.Argument(exists=True, dir_okay=False, readable=True)],
     runtime: RuntimeOpt = None,
     model: Annotated[
         str | None, typer.Option("--model", help="Model profile in configs/model/")
-    ] = None,
+    ] = "qwen3_vl_4b_baseline",
     override: OverrideOpt = None,
+    reference_file: Annotated[
+        Path | None, typer.Option("--reference-file", exists=True, dir_okay=False, readable=True)
+    ] = None,
 ) -> None:
-    """Run full-page VLM transcription on a single image (Sprint 2 implementation)."""
+    """Transcribe a page with pretrained Qwen and optionally score against a UTF-8 transcript."""
+    reference = None
+    if reference_file is not None:
+        reference = reference_file.read_text(encoding="utf-8-sig").strip()
+        if not reference:
+            raise typer.BadParameter("Supply a nonempty transcript or omit --reference-file.")
     cfg, ctx = resolve_runtime_and_config(runtime=runtime, model=model, overrides=override)
     reader = VLMReader(cfg.model, device=ctx.resolve_device())
     try:
         result = reader.predict_page(image_path)
-    except NotImplementedError as exc:
-        console.print(f"[yellow]{exc}[/yellow]")
-        raise typer.Exit(code=2) from exc
-    typer.echo(result.model_dump_json(indent=2))
+    except ImportError as exc:
+        raise typer.BadParameter(f"Check the .[baseline] installation: {exc}") from exc
+    report = result.model_dump()
+    report["reference_text"] = reference
+    report["metrics"] = None
+    if reference is not None:
+        prediction = result.predicted_text.replace("\r\n", "\n").replace("\r", "\n").strip()
+        report["metrics"] = compute_transcription_metrics(reference, prediction)
+        report["metrics"]["page_exact_match_accuracy"] = int(reference == prediction)
+    typer.echo(json.dumps(report, indent=2))
 
 
 @app.command("train")

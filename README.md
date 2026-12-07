@@ -36,13 +36,19 @@ python -m pytest -q
 python -m exam_ml.cli.main config --runtime kaggle --experiment qwen3_vl_qlora
 ```
 
-## Running on Kaggle Without Depending on Kaggle
+## Run the Qwen baseline on Kaggle
 
-1. Push your changes from local to GitHub (`git push origin main`).
-2. Open `notebooks/01_kaggle_launcher.ipynb` on Kaggle (GPU `T4 x2`, **Save & Run All** commit mode).
-3. Cell 1 clones this repo and runs `pip install -e ".[train]" --no-deps` (or full install).
-4. Cell 2 runs the exact same CLI with `--runtime kaggle`:
-   ```bash
-   python -m exam_ml.cli.train --runtime kaggle --experiment qwen3_vl_qlora
-   ```
-5. Switching to Colab or a Cloud GPU later requires **zero code changes**—just change `--runtime colab` or `--runtime cloud`.
+1. Import `notebooks/01_kaggle_launcher.ipynb` from the GitHub branch `qwen-kaggle-baseline`. The setup cell already selects this branch.
+2. Enable a GPU and Internet in the notebook settings. Attach a handwritten page using **Add Input** and copy its path into `image_path`.
+3. Optionally paste a human transcript into `reference` before looking at the prediction. Run the cells in order. The final cell displays the image beside Qwen's text.
+4. Save the notebook version to retain the JSON report shown in the output. Each run records the prediction, available scores, image hash, prompt, model revision, repository commit and inference settings.
+
+The baseline uses pretrained Qwen3-VL-4B-Instruct with FP16 weights, greedy decoding, a 1.5-megapixel processor budget and up to 2,048 output tokens. It transcribes handwritten answers and answer numbers. Match the prompt's conventions for deletions and insertions when writing your reference.
+
+Exact page accuracy is 100% for an identical transcription and 0% otherwise. Scoring ignores surrounding whitespace and treats Windows and Unix line endings equally. CER counts character edits (including internal spaces and line breaks) per reference character. WER counts word edits per reference word using whitespace tokenization. Both preserve case, punctuation and edit markup. Lower error rates are better and insertions can push an error rate above 100%. Scores apply to this page.
+
+To run the same command from a CUDA machine with the editable `.[baseline]` extra installed:
+
+```bash
+python -m exam_ml.cli.infer page.jpg --reference-file reference.txt
+```

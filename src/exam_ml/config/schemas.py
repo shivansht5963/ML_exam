@@ -65,6 +65,8 @@ class ModelConfig(BaseModel):
     name: str = "qwen3_vl_4b"
     family: Literal["qwen3_vl", "gemma4"] = "qwen3_vl"
     hf_model_id: str = "Qwen/Qwen3-VL-4B-Instruct"
+    revision: str | None = None
+    max_image_pixels: int = Field(default=1_572_864, ge=65_536)
     quantization: Literal["none", "4bit", "8bit"] = "4bit"
     max_new_tokens: int = Field(default=1024, ge=64, le=8192)
     temperature: float = Field(default=0.0, ge=0.0, le=2.0)

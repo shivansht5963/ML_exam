@@ -20,6 +20,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+baseline = [
+    "accelerate>=1.1,<2",
+    "torch>=2.6",
+    "torchvision>=0.21",
+    "transformers==4.57.3",
+]
 vision = [
     "opencv-python-headless>=4.9.0",
 ]

@@ -17,23 +17,28 @@ class ConfidenceTier(str, Enum):
     FLAGGED_FOR_TEACHER = "FLAGGED_FOR_TEACHER"
 
 
-class TranscriptionResult(BaseModel):
-    """Standardized transcription output across Qwen3-VL, Gemma 4, and fine-tuned models."""
+class PageTranscription(BaseModel):
+    """Text and run metadata returned before optional confidence calibration."""
 
     sample_id: str
     image_path: str
     predicted_text: str
-    confidence_score: float = Field(ge=0.0, le=1.0)
-    confidence_tier: ConfidenceTier
     model_name: str
     latency_ms: float = Field(default=0.0, ge=0.0)
     metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class TranscriptionResult(PageTranscription):
+    """A scored prediction for the confidence routing and inspection workflow."""
+
+    confidence_score: float = Field(ge=0.0, le=1.0)
+    confidence_tier: ConfidenceTier
 
 
 @runtime_checkable
 class BaseReader(Protocol):
     """Uniform interface implemented by all full-page handwriting VLM readers."""
 
-    def predict_page(self, image_path: Path, *, prompt: str | None = None) -> TranscriptionResult:
+    def predict_page(self, image_path: Path, *, prompt: str | None = None) -> PageTranscription:
         """Transcribe a single preprocessed exam page verbatim."""
         ...

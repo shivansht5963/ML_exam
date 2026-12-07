@@ -1,0 +1,14 @@
+name: qwen3_vl_4b_baseline
+family: qwen3_vl
+hf_model_id: Qwen/Qwen3-VL-4B-Instruct
+revision: ebb281ec70b05090aa6165b016eac8ec08e71b17
+max_image_pixels: 1572864
+quantization: none
+max_new_tokens: 2048
+temperature: 0.0
+diplomatic_prompt: >-
+  Transcribe only the handwritten text on this page in reading order.
+  Include handwritten answer numbers. Skip printed questions and printed headers.
+  Preserve the writer's spelling, punctuation, capitalization and line breaks.
+  Wrap crossed-out text in [del]...[/del] and insertions in ^...^.
+  Return only the transcription.
